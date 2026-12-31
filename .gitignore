@@ -1,0 +1,14 @@
+# Local runtime and generated plans
+node_modules/
+data/
+runs/
+*.ics
+*.zip
+*.log
+.env*
+.DS_Store
+__pycache__/
+*.pyc
+
+# Private recording notes and submission drafts
+/SUBMISSION.md
