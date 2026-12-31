@@ -13,15 +13,25 @@ const orbit = (await read('orbit.js'))
     'async function resolveTarget(key){const mission=missions[key];return {mission,lines:archive[mission.id],source:"Archive"}}\n// Offline',
   )
   .replace(/async function liveTracker[\s\S]*?async function scan/, 'async function scan')
-  .replace('replay ? replayTracker(lines, site) : await liveTracker(lines, site)', 'replayTracker(lines,site)')
-const ui = (await read('public/ui.js')).split('async function launch')[0]
+  .replace(
+    'replay ? replayTracker(lines, site) : await liveTracker(lines, site)',
+    'replayTracker(lines,site)',
+  )
+const ui = (await read('public/ui.js'))
+  .split('async function launch')[0]
+  .replace(/function audit[\s\S]*?function reset\(\)/, 'let urls = [], generation = 0\nfunction reset()')
+  .replace("  $('response').textContent = 'No call yet'", '')
+  .replace(/  if \(e.audit\)[\s\S]*?  if \(e.passes\)/, '  if (e.passes)')
+  .replace(/  if \(e.type === 'done'\)[\s\S]*?  if \(e.type === 'error'\)/, "  if (e.type === 'error')")
 const offline = `
 async function launch(button){
   reset()
   const key=button.dataset.key
   const [lat,lon]=$('station').value.split(',').map(Number)
   const start=performance.now()
+  const runId=generation
   const result=await scan(key,{lat,lon},true)
+  if(runId!==generation)return
   result.passes=clearWindows(result.passes,blocked)
   if(!result.passes.length){$('reason').textContent='No clear interval. Adjust the skyline or try another target.';return}
   const index=preferred(key,result.passes)
@@ -34,10 +44,11 @@ async function launch(button){
   $('time').textContent=Math.round(performance.now()-start)+' ms'
   const link=document.createElement('a')
   link.href=URL.createObjectURL(new Blob([JSON.stringify({...result,index,key,replay:true},null,2)],{type:'application/json'}))
+  urls.push(link.href)
   link.download='replay-'+key+'.json';link.textContent='Save replay ↓';$('files').append(link)
 }
 buttons.forEach(b=>b.onclick=()=>launch(b))
-$('station').onchange=()=>{skyline();launch(buttons.find(b=>b.getAttribute('aria-pressed')==='true')||buttons[0])}
+$('station').onchange=()=>{skyline();return launch(buttons.find(b=>b.getAttribute('aria-pressed')==='true')||buttons[0])}
 mode(true)
 await launch(buttons[0])
 `
@@ -53,4 +64,10 @@ html = html
   )
   .replace('</body>', '<script type="module">' + orbit + '\n' + ui + '\n' + offline + '</script></body>')
   .replace('class="mode" hidden', 'hidden')
+const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]))
+for (const [, id] of html.matchAll(/\$\('([^']+)'\)/g)) {
+  if (!ids.has(id)) throw Error('Missing replay element: ' + id)
+}
+if (/fetch\(|<script[^>]*src=|data-key="yield"/.test(html))
+  throw Error('Replay includes a live dependency')
 await writeFile('Replay.html', html)

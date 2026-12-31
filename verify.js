@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { meetsGoal } from './agent.js'
 import { missions } from './orbit.js'
 
 const base = 'http://127.0.0.1:8080'
@@ -45,7 +46,17 @@ async function verify(key) {
   assert.equal(createHash('sha256').update(report).digest('hex'), last.hash)
   const plan = JSON.parse(report)
   assert.ok(plan.engine === 'SGP4' && !plan.replay && plan.passes[plan.index].rise > Date.now())
-  assert.match(await (await get(dir + 'pass.ics')).text(), /TRIGGER:-PT5M/)
+  assert.ok(meetsGoal(key, plan.passes, plan.index))
+  const chosen = plan.passes[plan.index]
+  const alarm = (await (await get(dir + 'pass.ics')).text()).split(/\r?\n/)
+  const stamp = (t) => new Date(t).toISOString().split('.')[0].replace(/[-:]/g, '') + 'Z'
+  for (const line of [
+    'TRIGGER:-PT5M',
+    'UID:' + last.id + '@passkeeper',
+    'DTSTART:' + stamp(chosen.rise),
+    'DTEND:' + stamp(chosen.set),
+  ])
+    assert.ok(alarm.includes(line), line)
   const ms = Date.now() - start
   assert.ok(ms < 60000, 'Exceeded 60 seconds')
   console.log(key, 'verified in', ms, 'ms')

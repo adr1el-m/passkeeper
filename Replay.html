@@ -684,6 +684,18 @@ audio {
     padding: 12px;
   }
 }
+
+[hidden] {display:none!important}
+@media(min-width:851px) {
+ .presets:has([hidden]) {grid-template-columns:repeat(3,1fr)}
+}
+#comparison {margin:12px 0;color:#a9bfcd;font-size:13px}
+#comparison summary {cursor:pointer;color:#b5e995;padding:6px 0}
+#comparison div {overflow:auto}
+#candidates {width:100%;font-size:12px;font-variant-numeric:tabular-nums;text-align:right;border-collapse:collapse}
+#candidates :is(th,td) {padding:6px 3px;border-bottom:1px solid #273740}
+#candidates :first-child:is(th,td) {text-align:left}
+#candidates .chosen {color:#b5e995;background:#17271f}
 </style></head>
 <body><header><div class="wrap bar"><strong><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.5" transform="rotate(-36 20 20)"><ellipse cx="20" cy="20" rx="19" ry="8"/><circle cx="20" cy="20" r="13"/><circle cx="35" cy="15" r="3" fill="currentColor"/></g></svg>Passkeeper</strong><span id="status">Historical replay · offline</span></div></header>
 <main class="wrap">
@@ -703,7 +715,7 @@ audio {
 <canvas width="880" height="700" aria-label="Polar plot of satellite paths above the station horizon"></canvas>
 <div id="scrubber" hidden><label for="cursor">Track at <output id="clock"></output></label><output id="angles"></output>
 <input id="cursor" type="range" min="0" step="1" aria-label="Seconds along the selected track"></div>
-<div id="metrics"></div><p id="reason"></p>
+<div id="metrics"></div><p id="reason"></p><details id="comparison" hidden><summary>Why this pass?</summary><div><table id="candidates"></table></div></details>
 <div class="bar"><label>Station <select id="station"><option value="14.52,121.05">Taguig, PH</option><option value="10.32,123.89">Cebu, PH</option><option value="37.77,-122.42">San Francisco, US</option><option value="51.51,-0.13">London, UK</option><option value="-33.87,151.21">Sydney, AU</option></select></label><small>UTC+8 · PHT</small></div>
 </section>
 <div class="right"><section class="panel"><div class="bar"><h2>Replay calculations</h2><small id="time">READY</small></div>
@@ -727,7 +739,7 @@ const missions = {
   soon: {
     id: 59051,
     name: 'Meteor M2-4',
-    goal: 'Find the earliest useful pass, favoring peaks above 25 degrees',
+    goal: 'Find the earliest useful pass, choosing the first peak of at least 25 degrees or the first pass if none qualify',
   },
   iss: {
     id: 25544,
@@ -825,7 +837,7 @@ async function scan(key, site, replay, log = () => {}) {
         p.top = t
       }
     } else if (p) {
-      if (p.rise >= start + 300000 && p.path.length >= 12)
+      if (p.rise >= start + (replay ? 300000 : 360000) && p.path.length >= 12)
         passes.push({ ...p, peak: +p.peak.toFixed(1), set: t, seconds: (t - p.rise) / 1000 })
       p = null
     }
@@ -835,6 +847,11 @@ async function scan(key, site, replay, log = () => {}) {
 function preferred(key, passes) {
   if (key === 'soon')
     return passes.findIndex((p) => p.peak >= 25) === -1 ? 0 : passes.findIndex((p) => p.peak >= 25)
+  if (key === 'yield')
+    return passes.reduce((best, p, i) => {
+      const diff = (p.history?.mean ?? 0) - (passes[best].history?.mean ?? 0)
+      return (diff || p.seconds - passes[best].seconds) > 0 ? i : best
+    }, 0)
   const score = (p) => (key === 'iss' ? p.peak : p.seconds + p.peak / 100)
   return passes.reduce((best, p, i) => (score(p) > score(passes[best]) ? i : best), 0)
 }
@@ -1020,46 +1037,7 @@ function plot() {
   }
   c.restore()
 }
-function audit(a) {
-  $('checked').textContent = a.checked + ' scanned'
-  $('flags').textContent = a.flags + ' FLAGS'
-  $('flags').className = a.flags ? 'warn' : 'good'
-}
-let urls = [],
-  generation = 0
-async function prepareFiles(e, gen) {
-  const base = '/runs/' + e.id + '/'
-  const specs = [['verified.json', 'Save report ↓']]
-  if (!e.replay) specs.push(['pass.ics', 'Add alarm ↓'])
-  const links = await Promise.all(
-    specs.map(async ([file, label]) => {
-      const res = await fetch(base + file, { signal: AbortSignal.timeout(8000) })
-      if (!res.ok) throw Error('Export unavailable')
-      const blob = await res.blob()
-      if (file === 'verified.json') {
-        const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
-        const hex = Array.from(new Uint8Array(digest), (x) => x.toString(16).padStart(2, '0')).join('')
-        if (hex !== e.hash) throw Error('Report mismatch')
-      } else if (!(await blob.text()).includes('TRIGGER:-PT5M')) throw Error('Alarm missing')
-      return { file, label, blob }
-    }),
-  )
-  if (gen !== generation) return
-  for (const { file, label, blob } of links) {
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(blob)
-    urls.push(link.href)
-    link.download = 'passkeeper-' + file
-    link.textContent = label
-    $('files').append(link)
-  }
-  event({
-    type: 'audit',
-    text: e.replay
-      ? 'Browser verified report digest'
-      : 'Browser verified report digest and 5-minute alarm',
-  })
-}
+let urls = [], generation = 0
 function reset() {
   const learned = document.querySelector('[data-key=yield]')
   if (learned) learned.hidden = replay || $('station').selectedIndex !== 0
@@ -1068,6 +1046,8 @@ function reset() {
   urls = []
   passes = []
   selected = 0
+  $('comparison').hidden = true
+  $('comparison').open = false
   $('scrubber').hidden = true
   plot()
   $('briefLabel').hidden = replay
@@ -1081,7 +1061,7 @@ function reset() {
   $('metrics').replaceChildren()
   $('files').replaceChildren()
   $('time').textContent = 'READY'
-  $('response').textContent = 'No call yet'
+
   for (const b of buttons) b.setAttribute('aria-pressed', 'false')
 }
 function mode(value) {
@@ -1105,8 +1085,6 @@ function event(e) {
   row.append(tag, e.text)
   $('log').append(row)
   $('log').scrollTop = $('log').scrollHeight
-  if (e.audit) audit(e.audit)
-  if (e.authenticated) $('response').textContent = '200 · validated'
   if (e.passes) {
     if (e.mission) $('target').textContent = e.mission.name + (replay ? ' · Replay' : '')
     passes = e.passes
@@ -1116,6 +1094,29 @@ function event(e) {
   }
   if (e.type === 'decision') {
     selected = e.index
+    const table = $('candidates')
+    table.replaceChildren()
+    const learned = passes.some((p) => p.history)
+    const header = table.insertRow()
+    for (const title of ['Start · PHT', 'Peak', 'Clear', 'Cut', ...(learned ? ['Mean frames'] : [])]) {
+      const th = document.createElement('th')
+      th.textContent = title
+      header.append(th)
+    }
+    passes.forEach((pass, i) => {
+      const row = table.insertRow()
+      row.classList.toggle('chosen', i === selected)
+      for (const val of [
+        (i === selected ? '✓ ' : '') + fmt(pass.rise),
+        pass.peak + '°',
+        pass.seconds + 's',
+        pass.lost + 's',
+        ...(learned ? [pass.history?.mean ?? '–'] : []),
+      ]) {
+        row.insertCell().textContent = val
+      }
+    })
+    $('comparison').hidden = false
     const p = passes[selected]
     $('cursor').max = p.path.length - 1
     $('cursor').value = (p.top - p.rise) / 10000
@@ -1134,15 +1135,6 @@ function event(e) {
     }
     $('reason').textContent += ' · ' + e.text
   }
-  if (e.type === 'done') {
-    const gen = generation
-    prepareFiles(e, gen).catch(() => {
-      if (gen === generation)
-        event({ type: 'error', text: 'Export check failed. Run again to regenerate files.' })
-    })
-    if (e.model) $('response').textContent = '200 · validated'
-    if (!e.model) $('response').textContent = e.replay ? 'Archive · skipped' : 'Local fallback'
-  }
   if (e.type === 'error') $('reason').textContent = e.text
 }
 
@@ -1152,7 +1144,9 @@ async function launch(button){
   const key=button.dataset.key
   const [lat,lon]=$('station').value.split(',').map(Number)
   const start=performance.now()
+  const runId=generation
   const result=await scan(key,{lat,lon},true)
+  if(runId!==generation)return
   result.passes=clearWindows(result.passes,blocked)
   if(!result.passes.length){$('reason').textContent='No clear interval. Adjust the skyline or try another target.';return}
   const index=preferred(key,result.passes)
@@ -1165,10 +1159,11 @@ async function launch(button){
   $('time').textContent=Math.round(performance.now()-start)+' ms'
   const link=document.createElement('a')
   link.href=URL.createObjectURL(new Blob([JSON.stringify({...result,index,key,replay:true},null,2)],{type:'application/json'}))
+  urls.push(link.href)
   link.download='replay-'+key+'.json';link.textContent='Save replay ↓';$('files').append(link)
 }
 buttons.forEach(b=>b.onclick=()=>launch(b))
-$('station').onchange=()=>{skyline();launch(buttons.find(b=>b.getAttribute('aria-pressed')==='true')||buttons[0])}
+$('station').onchange=()=>{skyline();return launch(buttons.find(b=>b.getAttribute('aria-pressed')==='true')||buttons[0])}
 mode(true)
 await launch(buttons[0])
 </script></body></html>

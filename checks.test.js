@@ -217,3 +217,94 @@ test('public media is allowlisted while private data stays inaccessible', async 
     assert.equal((await request(name)).status, 404)
   assert.equal((await request('/run', { key: 'yield', ...site, replay: true })).status, 400)
 })
+
+import { clearWindows } from './orbit.js'
+import { meetsGoal } from './agent.js'
+
+test('3,840 sky searches agree with an independent clear-interval calculation', async () => {
+  const html = await readFile('public/index.html', 'utf8')
+  const sites = [...html.matchAll(/<option value="([-\d.]+),([-\d.]+)"/g)]
+  assert.equal(sites.length, 5)
+  for (const [, lat, lon] of sites)
+    for (const key of ['meteor', 'soon', 'iss']) {
+      const { passes } = await scan(key, { lat: +lat, lon: +lon }, true)
+      for (let mask = 0; mask < 256; mask++) {
+        const blocked = Array.from({ length: 8 }, (_, i) => i).filter((i) => mask & (1 << i))
+        const out = clearWindows(passes, blocked)
+        const expected = []
+        for (const p of passes) {
+          const visible = p.path
+            .map(([az, el]) => (el >= 40 || !(mask & (1 << Math.round(az / 45) % 8)) ? '1' : '0'))
+            .join('')
+          const longest = [...visible.matchAll(/1{12,}/g)].sort((a, b) => b[0].length - a[0].length)[0]
+          if (!longest) continue
+          const path = p.path.slice(longest.index, longest.index + longest[0].length)
+          const rise = p.rise + 10000 * longest.index
+          const peak = Math.max(...path.map((pt) => pt[1]))
+          expected.push({
+            path,
+            rise,
+            peak,
+            top: rise + 10000 * path.findIndex((pt) => pt[1] === peak),
+            set: rise + path.length * 10000,
+            seconds: path.length * 10,
+            lost: p.seconds - path.length * 10,
+          })
+        }
+        assert.deepEqual(out, expected)
+        if (!out.length) continue
+        const best =
+          key === 'soon'
+            ? out.find((p) => p.peak >= 25) || out[0]
+            : [...out].sort((a, b) =>
+                key === 'iss' ? b.peak - a.peak : b.seconds - a.seconds || b.peak - a.peak,
+              )[0]
+        assert.equal(out[preferred(key, out)], best)
+        assert.ok(meetsGoal(key, out, out.indexOf(best)))
+      }
+    }
+})
+test('wrong model objectives rejected and equal expected frames favor clear time', () => {
+  const candidates = [
+    { peak: 22, seconds: 200, history: { mean: 150 } },
+    { peak: 33, seconds: 400, history: { mean: 150 } },
+    { peak: 77, seconds: 500, history: { mean: 120 } },
+  ]
+  for (const [key, winner] of Object.entries({ yield: 1, meteor: 2, soon: 1, iss: 2 })) {
+    for (let i = 0; i < 4; i++) assert.equal(meetsGoal(key, candidates, i), i === winner)
+  }
+})
+test('1,000 static HTTP reads return identical bytes under concurrent load', async () => {
+  const paths = ['/', '/style.css', '/ui.js', '/station.js']
+  const reference = await Promise.all(paths.map((p) => request(p)))
+  for (let i = 0; i < 25; i++) {
+    const batch = await Promise.all(Array.from({ length: 40 }, (_, j) => request(paths[j % 4])))
+    batch.forEach((r, j) => {
+      assert.equal(r.status, 200)
+      assert.equal(r.data, reference[j % 4].data)
+    })
+  }
+})
+test('burst of 16 planner requests admits one, rejects overlaps and recovers', async () => {
+  const run = () => request('/run', { key: 'meteor', ...site, replay: true })
+  const batch = await Promise.all(Array.from({ length: 16 }, run))
+  assert.equal(batch.filter((r) => r.status === 429).length, 15)
+  const complete = (r) => JSON.parse(r.data.trim().split('\n').at(-1))
+  const first = complete(batch.find((r) => r.status === 200))
+  const next = complete(await run())
+  assert.equal(first.type, 'done')
+  assert.equal(next.type, 'done')
+  assert.notEqual(first.id, next.id)
+})
+test('replay and non-Taguig requests cannot use station-specific prediction', async () => {
+  for (const data of [
+    { ...site, replay: true },
+    { lat: 0, lon: 0, replay: false },
+  ]) {
+    assert.equal((await request('/run', { key: 'yield', ...data })).status, 400)
+  }
+  assert.equal(
+    (await request('/run', { key: 'meteor', ...site, replay: true, note: 'x'.repeat(2000) })).status,
+    413,
+  )
+})

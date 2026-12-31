@@ -683,3 +683,15 @@ audio {
     padding: 12px;
   }
 }
+
+[hidden] {display:none!important}
+@media(min-width:851px) {
+ .presets:has([hidden]) {grid-template-columns:repeat(3,1fr)}
+}
+#comparison {margin:12px 0;color:#a9bfcd;font-size:13px}
+#comparison summary {cursor:pointer;color:#b5e995;padding:6px 0}
+#comparison div {overflow:auto}
+#candidates {width:100%;font-size:12px;font-variant-numeric:tabular-nums;text-align:right;border-collapse:collapse}
+#candidates :is(th,td) {padding:6px 3px;border-bottom:1px solid #273740}
+#candidates :first-child:is(th,td) {text-align:left}
+#candidates .chosen {color:#b5e995;background:#17271f}

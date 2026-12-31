@@ -21,8 +21,8 @@ These are decoded December 2026 captures in Philippine time. The gaps are real. 
 
 1. In **Taguig station**, choose **Partial**, then inspect an amber bar in the capture history. A recording can contain frames even when no image was published.
 2. Choose **Find a high-yield pass**. Follow the orbit source, historical matches, gateway response and report check in the execution log.
-3. Drag the track slider to see the bearing and elevation. Mark a blocked direction and rerun to see how much usable time disappears.
-4. Enter a preference such as *before my 10 AM class*. Check the selected start, then choose **Add alarm**.
+3. Open **Why this pass?** to compare the selected track with the alternatives. The Cut column shows seconds excluded by the skyline. Drag the slider to see the antenna bearing.
+4. Enter a preference such as *before my 10 AM class*. Run the preset again. Check the selected start, then choose **Add alarm**.
 
 The offline [Replay.html](Replay.html) runs directly in a browser after download. Choose **Longest window** with Taguig selected and all sectors clear to reproduce the header plot. Replay uses historical elements and approximate orbit calculations. Live predictions, AI selection and alarms require the service.
 
@@ -44,7 +44,7 @@ flowchart TD
     F -->|SHA-256 check| U[Browser]
 ```
 
-The model can choose an existing candidate. It cannot issue shell commands, invent orbital timing or operate the receiver. When the provider is unavailable, the agent labels the local ranking and the live verification command fails. The inspector checks the service process for suspicious variable names and common credential prefixes. It cannot certify the entire VM.
+The model can choose an existing candidate. With an empty operator note, the Sprite checks the answer against the preset objective. A note allows a different choice. Check the time against your request before importing an alarm. It cannot issue shell commands, invent orbital timing or operate the receiver. When the provider is unavailable, the agent labels the local ranking and the live verification command fails. The inspector checks the service process for suspicious variable names and common credential prefixes. It cannot certify the entire VM.
 
 ## The receiver
 
@@ -88,7 +88,9 @@ bash Deploy.command
 
 The launcher asks for your Fly organization slug, installs the Fly CLI if missing, signs you in and creates a private Sprite named **passkeeper**. If prompted, add OpenRouter in your organization’s **Sprites → Connectors** dashboard. Enter a dedicated limited key there and restrict the access rule to the intended Sprite. A name prefix also matches other Sprites beginning with that prefix. Never put the key in this project or the VM.
 
-The launcher registers port 8080, prints the private URL and checks all four presets. It requests `openrouter/free`. Availability and rate limits vary. Run `npm run verify` inside the running Sprite to repeat the checks.
+The offline test suite checks all 256 combinations of eight blocked directions at five stations for three replay missions. It also sends 1,000 static requests through Node’s HTTP parser and checks that the planner accepts one overlapping job at a time, then recovers. These tests run in memory and never load the live provider.
+
+The launcher registers port 8080, prints the private URL and checks all four presets. It requests `openrouter/free` and can retry with `particle-ai/particle-1:free`. Availability and rate limits vary. Run `npm run verify` inside the running Sprite to repeat the checks.
 
 ### Local development
 

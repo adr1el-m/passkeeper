@@ -79,7 +79,16 @@ function explain(p, passes) {
     '.'
   )
 }
-async function choose(gateway, mission, passes, emit, note) {
+export function meetsGoal(key, passes, index) {
+  const expected = preferred(key, passes)
+  const a = passes[expected],
+    b = passes[index]
+  if (!b) return false
+  if (key === 'soon') return index === expected
+  if (key === 'iss') return a.peak === b.peak
+  return a.seconds === b.seconds && (key !== 'yield' || a.history?.mean === b.history?.mean)
+}
+async function choose(gateway, mission, passes, emit, note, key) {
   const choices = passes.map(({ rise, peak, seconds, lost, path, history }, index) => ({
     index,
     history,
@@ -97,7 +106,7 @@ async function choose(gateway, mission, passes, emit, note) {
     const remaining = deadline - Date.now()
     if (remaining < 1000) break
     const payload = {
-      model: 'openrouter/free',
+      model: attempt === 1 ? 'particle-ai/particle-1:free' : 'openrouter/free',
       max_tokens: 1200,
       messages: [
         {
@@ -118,7 +127,7 @@ async function choose(gateway, mission, passes, emit, note) {
       const r = await fetch(gateway.base + path, {
         method: 'POST',
         redirect: 'error',
-        signal: AbortSignal.timeout(Math.min(11500, remaining)),
+        signal: AbortSignal.timeout(Math.min(8200, remaining)),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
@@ -126,6 +135,10 @@ async function choose(gateway, mission, passes, emit, note) {
       if (!r.ok) throw Error('HTTP ' + r.status)
       const body = await r.json()
       const index = readChoice(body.choices?.[0]?.message?.content, passes)
+      if (!note && !meetsGoal(key, passes, index)) {
+        emit('warning', 'Model missed preset objective · rejected')
+        continue
+      }
       if (!body.model) throw Error('Missing model ID')
       return { index, model: body.model }
     } catch (e) {
@@ -231,17 +244,14 @@ export async function run(input, emit, root = 'runs') {
     mission.name + ' · ' + source + ' · ' + engine + ' · ' + passes.length + ' windows above 10°',
     { passes, asOf, engine, source, mission },
   )
-  const best =
-    key === 'yield'
-      ? passes.reduce((a, p, i) => ((p.history?.mean ?? 0) > (passes[a].history?.mean ?? 0) ? i : a), 0)
-      : preferred(key, passes)
+  const best = preferred(key, passes)
   let pick = { index: best, reason: mission.goal + '.', model: null }
   if (!replay) {
     emit('shell', '$ sprite-env connectors find openrouter')
     const gateway = await connector('openrouter')
     if (gateway) {
       try {
-        pick = await choose(gateway, mission, passes, emit, note)
+        pick = await choose(gateway, mission, passes, emit, note, key)
         emit('gateway', 'HTTP 200 · valid selection from ' + pick.model, { authenticated: true })
       } catch (e) {
         emit(
@@ -254,6 +264,8 @@ export async function run(input, emit, root = 'runs') {
   }
   if (note && !pick.model) emit('warning', 'Operator note unavailable to local ranking')
   const p = passes[pick.index]
+  if (!replay && p.rise - Date.now() <= 300000)
+    throw Error('No qualifying alarm lead time. Recalculate the pass.')
   pick.reason = explain(p, passes)
   if (p.history) {
     const h = p.history
@@ -306,12 +318,16 @@ export async function run(input, emit, root = 'runs') {
       hash.slice(0, 12),
     { id, hash, replay, model: pick.model, index: pick.index },
   )
-  for (const entry of await readdir(root, { withFileTypes: true })) {
-    if (entry.isDirectory() && /^[a-f0-9-]{36}$/.test(entry.name)) {
-      const { stat } = await import('node:fs/promises')
-      const path = root + '/' + entry.name
-      if (Date.now() - (await stat(path)).mtimeMs > 86400000)
-        await rm(path, { recursive: true, force: true })
+  try {
+    for (const entry of await readdir(root, { withFileTypes: true })) {
+      if (entry.isDirectory() && /^[a-f0-9-]{36}$/.test(entry.name)) {
+        const { stat } = await import('node:fs/promises')
+        const path = root + '/' + entry.name
+        if (Date.now() - (await stat(path)).mtimeMs > 86400000)
+          await rm(path, { recursive: true, force: true })
+      }
     }
+  } catch (err) {
+    console.warn('Report cleanup deferred', err.code)
   }
 }

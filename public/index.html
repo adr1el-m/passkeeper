@@ -46,7 +46,7 @@
 <canvas width="880" height="700" aria-label="Polar plot of satellite paths above the station horizon"></canvas>
 <div id="scrubber" hidden><label for="cursor">Track at <output id="clock"></output></label><output id="angles"></output>
 <input id="cursor" type="range" min="0" step="1" aria-label="Seconds along the selected track"></div>
-<div id="metrics"></div><p id="reason"></p>
+<div id="metrics"></div><p id="reason"></p><details id="comparison" hidden><summary>Why this pass?</summary><div><table id="candidates"></table></div></details>
 <div class="bar"><label>Station <select id="station"><option value="14.52,121.05">Taguig, PH</option><option value="10.32,123.89">Cebu, PH</option><option value="37.77,-122.42">San Francisco, US</option><option value="51.51,-0.13">London, UK</option><option value="-33.87,151.21">Sydney, AU</option></select></label><small>UTC+8 · PHT</small></div>
 </section>
 <div class="right"><section class="panel"><div class="bar"><h2>Execution log</h2><small id="time">READY</small></div>

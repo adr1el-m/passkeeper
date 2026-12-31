@@ -80,7 +80,11 @@ export async function handle(req, res) {
       if (raw.length > 1024) return send(413, '{}')
     }
     const input = validate(JSON.parse(raw))
-    if (active || (!input.replay && Date.now() - last < 4000)) return send(429, '{}')
+    const cooldown = 4000 - (Date.now() - last)
+    if (active || (!input.replay && cooldown > 0)) {
+      res.setHeader('Retry-After', active ? 4 : Math.ceil(cooldown / 1000))
+      return send(429, '{}')
+    }
     active = true
     if (!input.replay) last = Date.now()
     res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'X-Accel-Buffering': 'no' })

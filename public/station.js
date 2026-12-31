@@ -35,6 +35,7 @@ el('field').onclick = () => openPlan(false)
 el('yieldPlan').onclick = () => {
   if (document.querySelector('[data-key=yield]').disabled) return openPlan(true)
   openPlan(true)
+  el('brief').value = ''
   el('live').click()
   el('station').selectedIndex = 0
   el('station').dispatchEvent(new Event('change'))

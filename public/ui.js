@@ -157,6 +157,7 @@ let urls = [],
   generation = 0
 async function prepareFiles(e, gen) {
   const base = '/runs/' + e.id + '/'
+  const chosen = passes[e.index]
   const specs = [['verified.json', 'Save report ↓']]
   if (!e.replay) specs.push(['pass.ics', 'Add alarm ↓'])
   const links = await Promise.all(
@@ -168,7 +169,19 @@ async function prepareFiles(e, gen) {
         const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
         const hex = Array.from(new Uint8Array(digest), (x) => x.toString(16).padStart(2, '0')).join('')
         if (hex !== e.hash) throw Error('Report mismatch')
-      } else if (!(await blob.text()).includes('TRIGGER:-PT5M')) throw Error('Alarm missing')
+      } else {
+        const lines = (await blob.text()).split(/\r?\n/)
+        const stamp = (t) => new Date(t).toISOString().split('.')[0].replace(/[-:]/g, '') + 'Z'
+        for (const expected of [
+          'UID:' + e.id + '@passkeeper',
+          'DTSTART:' + stamp(chosen.rise),
+          'DTEND:' + stamp(chosen.set),
+          'TRIGGER:-PT5M',
+          'ACTION:DISPLAY',
+        ]) {
+          if (!lines.includes(expected)) throw Error('Alarm mismatch')
+        }
+      }
       return { file, label, blob }
     }),
   )
@@ -196,6 +209,8 @@ function reset() {
   urls = []
   passes = []
   selected = 0
+  $('comparison').hidden = true
+  $('comparison').open = false
   $('scrubber').hidden = true
   plot()
   $('briefLabel').hidden = replay
@@ -244,6 +259,29 @@ function event(e) {
   }
   if (e.type === 'decision') {
     selected = e.index
+    const table = $('candidates')
+    table.replaceChildren()
+    const learned = passes.some((p) => p.history)
+    const header = table.insertRow()
+    for (const title of ['Start · PHT', 'Peak', 'Clear', 'Cut', ...(learned ? ['Mean frames'] : [])]) {
+      const th = document.createElement('th')
+      th.textContent = title
+      header.append(th)
+    }
+    passes.forEach((pass, i) => {
+      const row = table.insertRow()
+      row.classList.toggle('chosen', i === selected)
+      for (const val of [
+        (i === selected ? '✓ ' : '') + fmt(pass.rise),
+        pass.peak + '°',
+        pass.seconds + 's',
+        pass.lost + 's',
+        ...(learned ? [pass.history?.mean ?? '–'] : []),
+      ]) {
+        row.insertCell().textContent = val
+      }
+    })
+    $('comparison').hidden = false
     const p = passes[selected]
     $('cursor').max = p.path.length - 1
     $('cursor').value = (p.top - p.rise) / 10000
@@ -288,7 +326,7 @@ async function launch(b) {
   const tick = () => ($('time').textContent = ((performance.now() - start) / 1000).toFixed(2) + ' s')
   const timer = setInterval(tick, 100)
   try {
-    const r = await fetch('/run', {
+    const options = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -300,7 +338,14 @@ async function launch(b) {
         note: replay ? '' : $('brief').value.trim(),
       }),
       signal: AbortSignal.timeout(57000),
-    })
+    }
+    let r = await fetch('/run', options)
+    if (r.status === 429) {
+      const seconds = Math.min(4, Math.max(1, Number(r.headers.get('Retry-After')) || 4))
+      event({ type: 'queue', text: 'Station busy · retrying in ' + seconds + ' s' })
+      await new Promise((resolve) => setTimeout(resolve, seconds * 1000))
+      r = await fetch('/run', options)
+    }
     if (!r.ok)
       throw Error(r.status === 429 ? 'Station busy. Retry in a few seconds.' : 'Request rejected.')
     let pending = '',

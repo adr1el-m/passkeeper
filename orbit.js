@@ -15,7 +15,7 @@ export const missions = {
   soon: {
     id: 59051,
     name: 'Meteor M2-4',
-    goal: 'Find the earliest useful pass, favoring peaks above 25 degrees',
+    goal: 'Find the earliest useful pass, choosing the first peak of at least 25 degrees or the first pass if none qualify',
   },
   iss: {
     id: 25544,
@@ -189,7 +189,7 @@ export async function scan(key, site, replay, log = () => {}) {
         p.top = t
       }
     } else if (p) {
-      if (p.rise >= start + 300000 && p.path.length >= 12)
+      if (p.rise >= start + (replay ? 300000 : 360000) && p.path.length >= 12)
         passes.push({ ...p, peak: +p.peak.toFixed(1), set: t, seconds: (t - p.rise) / 1000 })
       p = null
     }
@@ -199,6 +199,11 @@ export async function scan(key, site, replay, log = () => {}) {
 export function preferred(key, passes) {
   if (key === 'soon')
     return passes.findIndex((p) => p.peak >= 25) === -1 ? 0 : passes.findIndex((p) => p.peak >= 25)
+  if (key === 'yield')
+    return passes.reduce((best, p, i) => {
+      const diff = (p.history?.mean ?? 0) - (passes[best].history?.mean ?? 0)
+      return (diff || p.seconds - passes[best].seconds) > 0 ? i : best
+    }, 0)
   const score = (p) => (key === 'iss' ? p.peak : p.seconds + p.peak / 100)
   return passes.reduce((best, p, i) => (score(p) > score(passes[best]) ? i : best), 0)
 }
