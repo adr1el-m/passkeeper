@@ -1,0 +1,1174 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Passkeeper · Ground station</title><style>* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --bg: #080e14;
+  --line: #263441;
+  --muted: #9baebe;
+  --mint: #75f2c3;
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: #edf5fb;
+  font:
+    15px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+}
+.wrap {
+  width: min(1130px, 93%);
+  margin: auto;
+}
+.bar,
+strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+header {
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0;
+}
+strong {
+  font-size: 21px;
+  letter-spacing: -0.8px;
+}
+svg,
+small,
+.good,
+.decision,
+.done {
+  color: var(--mint);
+}
+small,
+#status,
+i,
+footer,
+#log,
+dd {
+  font: 12px/1.45 var(--mono);
+}
+small {
+  letter-spacing: 0.055em;
+}
+#status:before {
+  content: '●';
+  margin-right: 8px;
+}
+.intro {
+  margin: 30px 0 20px;
+}
+h1 {
+  font-size: clamp(28px, 4vw, 42px);
+  letter-spacing: -0.05em;
+  margin: 3px 0;
+  line-height: 1.15;
+}
+h2 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: -0.025em;
+}
+button,
+select,
+a {
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+button,
+select,
+.mode,
+a {
+  background: #101a24;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.mode {
+  display: flex;
+  padding: 3px;
+}
+.mode button {
+  padding: 7px 14px;
+  font-size: 13px;
+  border: 0;
+  color: var(--muted);
+}
+.mode [aria-pressed='true'],
+a {
+  background: var(--mint);
+  color: #05281f;
+  font-weight: 600;
+}
+.presets,
+.grid,
+.right,
+#metrics {
+  display: grid;
+  gap: 15px;
+}
+.presets,
+#metrics {
+  grid-template-columns: repeat(3, 1fr);
+}
+.presets button {
+  text-align: left;
+  padding: 17px 19px;
+  position: relative;
+  display: grid;
+  gap: 3px;
+}
+.presets button:hover,
+.presets [aria-pressed='true'],
+select:hover {
+  background: #102b29;
+  border-color: #54bf9e;
+}
+button:disabled {
+  cursor: progress;
+}
+.presets b {
+  font-size: 17px;
+  letter-spacing: -0.025em;
+}
+.presets span,
+footer,
+p,
+dt,
+label {
+  font-size: 13px;
+  color: var(--muted);
+}
+i {
+  position: absolute;
+  top: 18px;
+  right: 17px;
+  color: var(--mint);
+}
+i:after {
+  content: ' ↗';
+}
+.grid {
+  grid-template-columns: 1.14fr 1fr;
+  margin-top: 15px;
+}
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 20px 22px;
+  background: #0e1720;
+  min-width: 0;
+}
+.map {
+  background: radial-gradient(ellipse at 50% 40%, #123038 0%, #0d1923 49%, #0e1720 75%);
+}
+canvas {
+  display: block;
+  width: 100%;
+  max-width: 490px;
+  margin: auto;
+}
+#metrics {
+  text-align: center;
+  padding: 13px 0;
+  border-block: 1px solid var(--line);
+  font-size: 18px;
+  font-weight: 600;
+}
+#metrics small {
+  font-size: 10px;
+  color: var(--muted);
+  display: block;
+  margin-bottom: 4px;
+}
+#reason {
+  min-height: 38px;
+  color: #c4d3dd;
+}
+select {
+  padding: 6px;
+  margin-left: 5px;
+}
+.right {
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+}
+#log {
+  height: 251px;
+  overflow: auto;
+  margin-top: 15px;
+  color: #b8cad7;
+  overflow-wrap: anywhere;
+}
+#log div {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 6px;
+  padding: 7px 0;
+  border-top: 1px solid #22303b;
+}
+#log b {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding-top: 2px;
+}
+.gateway {
+  color: #9ec5ff;
+}
+.warning,
+.error,
+.warn {
+  color: #ffc480;
+}
+#files {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+a {
+  text-decoration: none;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+a:hover {
+  background: white;
+}
+dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 9px;
+}
+dd {
+  margin: 0;
+  text-align: right;
+}
+.inspector p {
+  margin-bottom: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+footer {
+  padding: 18px 0 30px;
+}
+@media (max-width: 850px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .intro {
+    align-items: start;
+    flex-direction: column;
+  }
+  .presets {
+    gap: 6px;
+  }
+  .presets button {
+    padding: 10px;
+  }
+  .presets b {
+    font-size: 14px;
+  }
+  .presets span {
+    font-size: 11px;
+  }
+  i {
+    display: none;
+  }
+  .panel {
+    padding: 15px;
+  }
+  .bar {
+    flex-wrap: wrap;
+  }
+  #metrics {
+    font-size: 15px;
+  }
+  #log {
+    height: 210px;
+  }
+  #status {
+    font-size: 10px;
+  }
+}
+@media (max-width: 480px) {
+  .presets {
+    grid-template-columns: 1fr;
+  }
+  .presets button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .map small {
+    font-size: 10px;
+  }
+  #metrics {
+    gap: 3px;
+  }
+}
+
+/* Ground station controls */
+:root {
+  --bg: #0e1113;
+  --line: #30383a;
+  --mint: #b5e995;
+  --muted: #a5b1b3;
+}
+.panel,
+.map,
+button,
+select,
+.mode,
+a {
+  border-radius: 5px;
+}
+.panel,
+.map,
+.presets button,
+.mode,
+.mode button:not([aria-pressed='true']),
+select {
+  background: #14191c;
+}
+.map {
+  background: linear-gradient(#171f22, #12181b);
+}
+h1 {
+  font-weight: 550;
+  letter-spacing: -0.04em;
+}
+.intro {
+  margin: 20px 0 16px;
+}
+.presets button {
+  border-left: 3px solid #536269;
+}
+.presets button:hover,
+.presets [aria-pressed='true'] {
+  background: #1d2b23;
+  border-color: var(--mint);
+}
+i:after {
+  content: '';
+}
+.roof,
+#sectors {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.roof {
+  padding: 14px 0;
+  gap: 18px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+}
+.roof span {
+  font-size: 12px;
+  color: var(--muted);
+  display: block;
+}
+.roof b,
+.roof label {
+  font-size: 14px;
+}
+#sectors button {
+  padding: 10px 0;
+  width: 36px;
+  font: 13px var(--mono);
+  background: #1b2427;
+}
+#sectors [aria-pressed='true'] {
+  border-color: #e69a54;
+  background: #493222;
+  color: #ffd39f;
+}
+#briefLabel {
+  margin-left: auto;
+}
+#brief {
+  padding: 8px;
+  background: var(--bg);
+  color: white;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  margin-left: 8px;
+  width: clamp(200px, 20vw, 290px);
+  font-size: 13px;
+}
+#briefLabel span {
+  text-align: right;
+  font-size: 11px;
+  margin-top: 3px;
+}
+#scrubber {
+  font: 12px var(--mono);
+  color: var(--mint);
+  padding-bottom: 8px;
+}
+#angles {
+  float: right;
+}
+#cursor {
+  width: 100%;
+  accent-color: var(--mint);
+  cursor: ew-resize;
+  margin: 9px 0 0;
+}
+#metrics:empty {
+  display: none;
+}
+#log {
+  height: 315px;
+}
+canvas {
+  max-width: 420px;
+}
+@media (max-width: 970px) {
+  #briefLabel {
+    margin-left: 0;
+  }
+  .roof {
+    gap: 10px;
+  }
+  #sectors {
+    width: min(100%, 325px);
+  }
+  #sectors button {
+    flex: 1;
+    min-width: 0;
+  }
+}
+@media (max-width: 480px) {
+  #angles {
+    display: block;
+    float: none;
+  }
+  #brief {
+    width: 100%;
+    margin: 5px 0;
+  }
+  .roof {
+    align-items: start;
+  }
+  #log {
+    height: 230px;
+  }
+  .presets button {
+    padding: 12px 8px;
+  }
+}
+#pages,
+#gallery {
+  display: flex;
+  gap: 6px;
+}
+#pages {
+  border-bottom: 1px solid var(--line);
+  margin-top: 8px;
+}
+#pages button,
+#gallery button {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  padding: 12px 8px;
+}
+#pages button[aria-pressed='true'],
+#gallery button[aria-pressed='true'] {
+  color: var(--mint);
+  border-bottom: 2px solid;
+}
+#telemetry,
+#jobs b,
+figcaption {
+  font: 13px var(--mono);
+  color: #c3cfd3;
+}
+.observing {
+  display: grid;
+  grid-template-columns: 1.22fr 1fr;
+  gap: 15px;
+}
+.scan {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #14191c;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+}
+#enlarge {
+  position: relative;
+  flex: 1;
+  min-height: 330px;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+}
+#enlarge img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 48%;
+}
+#enlarge span {
+  position: absolute;
+  right: 15px;
+  top: 15px;
+  background: #080d12dc;
+  padding: 7px 10px;
+  border-radius: 4px;
+}
+.caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px;
+  flex-wrap: wrap;
+}
+.caption p,
+#jobs p {
+  margin: 4px 0 0;
+}
+#gallery button {
+  font-size: 13px;
+  padding: 7px;
+}
+#jobs > div {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+#jobs small {
+  float: right;
+}
+.schedule p:last-child {
+  margin-bottom: 0;
+}
+#yieldPlan {
+  background: var(--mint);
+  color: #142217;
+  font-weight: 600;
+  padding: 10px 14px;
+}
+.history,
+.rf {
+  margin-top: 16px;
+}
+#series {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 68px;
+  margin-top: 14px;
+}
+#series button {
+  flex: 1;
+  border: none;
+  background: #92bb82;
+  min-width: 0;
+  padding: 0;
+  border-radius: 2px 2px 0 0;
+}
+#series button.miss {
+  background: #e49d64;
+}
+#series button:hover,
+#series button:focus {
+  background: white;
+}
+summary {
+  cursor: pointer;
+  color: var(--mint);
+  font-size: 14px;
+}
+#hardware {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+figure {
+  margin: 0;
+}
+figure img {
+  width: 100%;
+  height: 290px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+figcaption {
+  padding: 9px 0;
+}
+.rf {
+  display: grid;
+  grid-template-columns: 210px auto;
+  gap: 22px;
+  align-items: center;
+}
+.rf img,
+audio,
+#viewer img {
+  width: 100%;
+  display: block;
+}
+audio {
+  height: 35px;
+  margin-bottom: 15px;
+}
+#viewer {
+  padding: 0;
+  width: min(900px, 95vw);
+  background: #111;
+  border: 1px solid var(--line);
+}
+#viewer::backdrop {
+  background: #05090ce6;
+}
+#closeView {
+  position: sticky;
+  top: 6px;
+  float: right;
+  margin: 6px;
+  padding: 9px 15px;
+}
+@media (min-width: 851px) {
+  .presets {
+    grid-template-columns: repeat(3,1fr);
+  }
+  .presets button {
+    padding: 16px 12px;
+  }
+  .presets i {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  .observing,
+  .rf {
+    grid-template-columns: 1fr;
+  }
+  .rf > img {
+    max-height: 230px;
+    object-fit: cover;
+  }
+  #hardware {
+    grid-template-columns: 1fr;
+  }
+  figure img {
+    height: auto;
+  }
+  .presets {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 480px) {
+  .presets {
+    grid-template-columns: 1fr;
+  }
+  #series {
+    gap: 2px;
+  }
+  .caption {
+    padding: 12px;
+  }
+}
+</style></head>
+<body><header><div class="wrap bar"><strong><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.5" transform="rotate(-36 20 20)"><ellipse cx="20" cy="20" rx="19" ry="8"/><circle cx="20" cy="20" r="13"/><circle cx="35" cy="15" r="3" fill="currentColor"/></g></svg>Passkeeper</strong><span id="status">Historical replay · offline</span></div></header>
+<main class="wrap">
+<section>
+<div class="bar intro"><div><small><span id="location">TAGUIG · 14.52° N &nbsp; 121.05° E</span></small><h1>Pass planner</h1></div>
+<div hidden><button id="live" aria-pressed="true">Live</button><button id="archive" aria-pressed="false">Archive replay</button></div></div>
+<section class="presets" aria-label="Demo presets">
+
+<button data-key="meteor"><i>01</i><b>Longest window</b><span>Meteor · Reception</span></button>
+<button data-key="soon"><i>02</i><b>First good pass</b><span>Meteor · Early start</span></button>
+<button data-key="iss"><i>03</i><b>Highest approach</b><span>ISS · Antenna tracking</span></button></section>
+<section class="roof"><div><b>My skyline</b><span>Mark directions blocked below 40°</span></div>
+<div id="sectors" role="group" aria-label="Obstructed directions"></div>
+<label id="briefLabel">Operator note <input id="brief" maxlength="160" placeholder="Prefer mornings before class" autocomplete="off"><span>Sent to OpenRouter · PHT</span></label></section>
+<div class="grid"><section class="panel map">
+<div class="bar"><h2 id="target">Sky track</h2><small id="source"></small></div>
+<canvas width="880" height="700" aria-label="Polar plot of satellite paths above the station horizon"></canvas>
+<div id="scrubber" hidden><label for="cursor">Track at <output id="clock"></output></label><output id="angles"></output>
+<input id="cursor" type="range" min="0" step="1" aria-label="Seconds along the selected track"></div>
+<div id="metrics"></div><p id="reason"></p>
+<div class="bar"><label>Station <select id="station"><option value="14.52,121.05">Taguig, PH</option><option value="10.32,123.89">Cebu, PH</option><option value="37.77,-122.42">San Francisco, US</option><option value="51.51,-0.13">London, UK</option><option value="-33.87,151.21">Sydney, AU</option></select></label><small>UTC+8 · PHT</small></div>
+</section>
+<div class="right"><section class="panel"><div class="bar"><h2>Replay calculations</h2><small id="time">READY</small></div>
+<div id="log" role="log">Select a preset to calculate the next 48 hours.</div><div id="files"></div></section>
+<section class="panel inspector"><h2>Historical data only</h2><p>This viewer computes approximate tracks from December 2026 records in your browser. For current SGP4 predictions, OpenRouter decisions and calendar alarms, run the Sprite service.</p></section></div></div>
+</section><footer class="bar"><span>Passkeeper &nbsp; / &nbsp; Ground station</span><span>10° horizon &nbsp; · &nbsp; 10 s resolution</span></footer>
+</main><script type="module">
+
+
+const missions = {
+  yield: {
+    id: 59051,
+    name: 'Meteor M2-4',
+    goal: 'Prioritize high estimated frames from similar passes, then longer clear time. Historical counts are not guarantees.',
+  },
+  meteor: {
+    id: 59051,
+    name: 'Meteor M2-4',
+    goal: 'Maximize time above 10 degrees for weather reception',
+  },
+  soon: {
+    id: 59051,
+    name: 'Meteor M2-4',
+    goal: 'Find the earliest useful pass, favoring peaks above 25 degrees',
+  },
+  iss: {
+    id: 25544,
+    name: 'ISS',
+    goal: 'Choose the highest pass for antenna tracking, regardless of sunlight',
+  },
+}
+// Published elements for reproducible offline analysis, never used for live alarms.
+const archive = {
+  59051: [
+    '1 59051U 24039A   26357.19117347 -.00000032  00000-0  53053-5 0  9991',
+    '2 59051  98.7301 314.3654 0006936 352.2989   7.8081 14.22446726146135',
+  ],
+  25544: [
+    '1 25544U 98067A   26364.86035738  .00009442  00000-0  17273-3 0 09993',
+    '2 25544  51.6327  46.6228 0006381 185.8291 174.2624 15.50071502602242',
+  ],
+}
+const day = 86400000,
+  rad = Math.PI / 180
+const { sin, cos, atan2, hypot, sqrt } = Math
+function epoch(lines, id) {
+  if (
+    !Array.isArray(lines) ||
+    lines.length !== 2 ||
+    !lines.every(
+      (l, i) =>
+        typeof l === 'string' && l.startsWith(i + 1 + ' ' + id + (i ? ' ' : 'U')) && l.length >= 68,
+    )
+  )
+    throw Error('Invalid satellite elements')
+  const t =
+    Date.UTC(2000 + Number(lines[0].slice(18, 20)), 0, 1) + (Number(lines[0].slice(20, 32)) - 1) * day
+  if (!Number.isFinite(t)) throw Error('Invalid epoch')
+  return Math.round(t)
+}
+// SatNOGS DB, https://db.satnogs.org/satellite/57166/ . Same expiry as network records.
+const meteorSeed = [
+  '1 57166U 23091A   26364.97250175 -.00000029  00000-0  60609-5 0  9995',
+  '2 57166  98.5832  55.6450 0003258 332.1634  27.9370 14.24059271182528',
+]
+function fresh(lines, id, now) {
+  const age = now - epoch(lines, id)
+  if (age > 4 * day || age < -4 * day) throw Error('epoch outside four-day limit')
+  return lines
+}
+async function resolveTarget(key){const mission=missions[key];return {mission,lines:archive[mission.id],source:"Archive"}}
+// Offline approximation only. Rotate the orbital plane for secular J2 drift.
+function replayTracker(lines, site) {
+  const t0 = epoch(lines, Number(lines[0].slice(2, 7)))
+  const [, , inc, node, eDigits, per, mean, motion] = lines[1].trim().split(/\s+/)
+  const i = inc * rad,
+    n = (Number(motion.slice(0, 11)) * 2 * Math.PI) / 86400,
+    e = Number('0.' + eDigits)
+  const a = Math.cbrt(398600.4418 / n ** 2),
+    k = 1.5 * 0.00108263 * n * (6378.137 / (a * (1 - e * e))) ** 2
+  const f = site.lat * rad,
+    l = site.lon * rad,
+    N = 6378.137 / sqrt(1 - 0.00669438 * sin(f) ** 2)
+  return (t) => {
+    const dt = (t - t0) / 1000,
+      m = mean * rad + n * dt
+    let E = m
+    for (let j = 0; j < 4; j++) E = m + e * sin(E)
+    const u =
+      atan2(sqrt(1 - e * e) * sin(E), cos(E) - e) + per * rad + (k * (5 * cos(i) ** 2 - 1) * dt) / 2
+    const r = a * (1 - e * cos(E)),
+      theta = (280.46061837 + 360.98564736629 * (t / day - 10957.5)) * rad
+    const b = node * rad - k * cos(i) * dt - theta - l
+    const x = r * (cos(b) * cos(u) - sin(b) * sin(u) * cos(i)) - N * cos(f)
+    const east = r * (sin(b) * cos(u) + cos(b) * sin(u) * cos(i))
+    const z = r * sin(u) * sin(i) - N * (1 - 0.00669438) * sin(f)
+    const north = z * cos(f) - x * sin(f),
+      up = x * cos(f) + z * sin(f)
+    return [atan2(up, hypot(east, north)) / rad, (atan2(east, north) / rad + 360) % 360]
+  }
+}
+async function scan(key, site, replay, log = () => {}) {
+  const now = Date.now()
+  const { lines, source, mission } = await resolveTarget(key, replay, now, log)
+  const { id } = mission
+  const asOf = epoch(lines, id),
+    start = replay ? asOf : now
+  const track = replayTracker(lines,site)
+  const passes = []
+  let p
+  for (let t = start; t <= start + 2 * day; t += 10000) {
+    const [el, az] = track(t)
+    if (!Number.isFinite(el + az)) throw Error('Invalid coordinates')
+    if (el >= 10) {
+      p ??= { rise: t, peak: 0, path: [] }
+      p.path.push([Math.round(az), +el.toFixed(1)])
+      if (el > p.peak) {
+        p.peak = el
+        p.top = t
+      }
+    } else if (p) {
+      if (p.rise >= start + 300000 && p.path.length >= 12)
+        passes.push({ ...p, peak: +p.peak.toFixed(1), set: t, seconds: (t - p.rise) / 1000 })
+      p = null
+    }
+  }
+  return { mission, asOf, source, passes, start, engine: replay ? 'Kepler + J2 · approximate' : 'SGP4' }
+}
+function preferred(key, passes) {
+  if (key === 'soon')
+    return passes.findIndex((p) => p.peak >= 25) === -1 ? 0 : passes.findIndex((p) => p.peak >= 25)
+  const score = (p) => (key === 'iss' ? p.peak : p.seconds + p.peak / 100)
+  return passes.reduce((best, p, i) => (score(p) > score(passes[best]) ? i : best), 0)
+}
+
+// Each sector spans 45 degrees centered on a compass point. Keep one contiguous
+// interval per orbit so a building cannot split a single calendar event in two.
+function clearWindows(passes, blocked = []) {
+  return passes.flatMap((p) => {
+    let best = null,
+      start = 0
+    for (let i = 0; i <= p.path.length; i++) {
+      const point = p.path[i]
+      if (point && (!blocked.includes(Math.floor((point[0] + 22.5) / 45) % 8) || point[1] >= 40))
+        continue
+      if (i - start >= 12 && (!best || i - start > best.length)) best = { start, length: i - start }
+      start = i + 1
+    }
+    if (!best) return []
+    const path = p.path.slice(best.start, best.start + best.length)
+    const topIndex = path.reduce((a, v, i) => (v[1] > path[a][1] ? i : a), 0)
+    const rise = p.rise + best.start * 10000
+    return [
+      {
+        path,
+        rise,
+        top: rise + topIndex * 10000,
+        peak: path[topIndex][1],
+        set: rise + path.length * 10000,
+        seconds: path.length * 10,
+        lost: p.seconds - path.length * 10,
+      },
+    ]
+  })
+}
+
+const $ = (id) => document.getElementById(id),
+  buttons = [...document.querySelectorAll('[data-key]')]
+const canvas = document.querySelector('canvas'),
+  ctx = canvas.getContext('2d')
+const mint = '#b5e995',
+  muted = '#8aa3b5'
+let replay = false,
+  busy = false,
+  passes = [],
+  selected = 0
+const fmt = (t) =>
+  new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Manila',
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).format(t)
+let blocked = []
+const compass = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
+function skyline() {
+  const station = $('station').value
+  const [lat, lon] = station.split(',').map(Number)
+  $('location').textContent =
+    $('station').selectedOptions[0].text.toUpperCase() +
+    '  /  ' +
+    Math.abs(lat) +
+    '° ' +
+    (lat < 0 ? 'S' : 'N') +
+    '  ' +
+    Math.abs(lon) +
+    '° ' +
+    (lon < 0 ? 'W' : 'E')
+  try {
+    blocked = compass
+      .map((_, i) => i)
+      .filter((i) => JSON.parse(localStorage.getItem('sky:' + station) || '[]').includes(i))
+  } catch {
+    blocked = []
+  }
+  $('sectors').replaceChildren()
+  compass.forEach((name, i) => {
+    const b = document.createElement('button')
+    b.textContent = name
+    b.setAttribute('aria-pressed', String(blocked.includes(i)))
+    b.onclick = () => {
+      if (busy) return
+      blocked = blocked.includes(i) ? blocked.filter((v) => v !== i) : [...blocked, i]
+      b.setAttribute('aria-pressed', String(blocked.includes(i)))
+      try {
+        localStorage.setItem('sky:' + station, JSON.stringify(blocked))
+      } catch {}
+      reset()
+      $('reason').textContent = 'Skyline changed. Select a preset to recalculate clear windows.'
+    }
+    $('sectors').append(b)
+  })
+}
+skyline()
+$('cursor').oninput = () => plot()
+function plot() {
+  const c = ctx
+  c.clearRect(0, 0, 880, 700)
+  c.save()
+  c.translate(440, 350)
+  function circle(x, y, r, color, fill = false) {
+    c.beginPath()
+    c.arc(x, y, r, 0, Math.PI * 2)
+    c.strokeStyle = c.fillStyle = color
+    fill ? c.fill() : c.stroke()
+  }
+  c.textAlign = 'center'
+  c.font = '21px monospace'
+  for (const sector of blocked) {
+    const angle = (sector * Math.PI) / 4 - Math.PI / 2
+    c.beginPath()
+    c.arc(0, 0, 240, angle - Math.PI / 8, angle + Math.PI / 8)
+    c.arc(0, 0, 150, angle + Math.PI / 8, angle - Math.PI / 8, true)
+    c.closePath()
+    c.fillStyle = '#ed99493d'
+    c.fill()
+    c.strokeStyle = '#e69a54'
+    c.stroke()
+  }
+  for (let i = 0; i < 72; i++) {
+    c.rotate(Math.PI / 36)
+    c.beginPath()
+    c.moveTo(0, 270)
+    c.lineTo(0, i % 3 === 2 ? 282 : 275)
+    c.strokeStyle = '#6f8190'
+    c.stroke()
+  }
+  for (let r of [90, 180, 240, 270]) circle(0, 0, r, '#375260')
+  for (let j = 0; j < 12; j++) {
+    c.rotate(Math.PI / 6)
+    c.beginPath()
+    c.moveTo(0, 0)
+    c.lineTo(0, 270)
+    c.strokeStyle = '#29424e'
+    c.stroke()
+  }
+  for (const [s, x, y] of [
+    ['N', 0, -292],
+    ['E', 302, 7],
+    ['S', 0, 312],
+    ['W', -302, 7],
+    ['60°', 0, -96],
+    ['30°', 0, -186],
+  ]) {
+    c.fillStyle = muted
+    c.fillText(s, x, y)
+  }
+  circle(0, 0, 6, mint, true)
+  const point = ([az, el]) => [
+    Math.sin((az * Math.PI) / 180) * (90 - el) * 3,
+    -Math.cos((az * Math.PI) / 180) * (90 - el) * 3,
+  ]
+  for (const [i, p] of passes.entries()) {
+    if (i === selected) continue
+    c.beginPath()
+    p.path.forEach((pt) => c.lineTo(...point(pt)))
+    c.strokeStyle = '#658496'
+    c.lineWidth = 2
+    c.stroke()
+  }
+  const p = passes[selected]
+  if (p) {
+    c.beginPath()
+    p.path.forEach((pt) => c.lineTo(...point(pt)))
+    c.strokeStyle = mint
+    c.lineWidth = 5
+    c.shadowColor = mint
+    c.shadowBlur = 12
+    c.stroke()
+    circle(...point(p.path[0]), 8, mint, true)
+    circle(...point(p.path.at(-1)), 7, mint)
+    const frame = Math.min(Number($('cursor').value), p.path.length - 1)
+    const [az, el] = p.path[frame]
+    $('clock').textContent = fmt(p.rise + frame * 10000) + ' PHT'
+    $('angles').textContent = 'AZ ' + (az % 360) + '°  /  EL ' + el + '°'
+    const [x, y] = point(p.path[frame])
+    circle(x, y, 12, 'white', true)
+    c.shadowBlur = 0
+    c.fillStyle = 'white'
+    c.fillText(el + '°', x + (x > 0 ? 60 : -60), y - 18)
+  }
+  c.restore()
+}
+function audit(a) {
+  $('checked').textContent = a.checked + ' scanned'
+  $('flags').textContent = a.flags + ' FLAGS'
+  $('flags').className = a.flags ? 'warn' : 'good'
+}
+let urls = [],
+  generation = 0
+async function prepareFiles(e, gen) {
+  const base = '/runs/' + e.id + '/'
+  const specs = [['verified.json', 'Save report ↓']]
+  if (!e.replay) specs.push(['pass.ics', 'Add alarm ↓'])
+  const links = await Promise.all(
+    specs.map(async ([file, label]) => {
+      const res = await fetch(base + file, { signal: AbortSignal.timeout(8000) })
+      if (!res.ok) throw Error('Export unavailable')
+      const blob = await res.blob()
+      if (file === 'verified.json') {
+        const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
+        const hex = Array.from(new Uint8Array(digest), (x) => x.toString(16).padStart(2, '0')).join('')
+        if (hex !== e.hash) throw Error('Report mismatch')
+      } else if (!(await blob.text()).includes('TRIGGER:-PT5M')) throw Error('Alarm missing')
+      return { file, label, blob }
+    }),
+  )
+  if (gen !== generation) return
+  for (const { file, label, blob } of links) {
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    urls.push(link.href)
+    link.download = 'passkeeper-' + file
+    link.textContent = label
+    $('files').append(link)
+  }
+  event({
+    type: 'audit',
+    text: e.replay
+      ? 'Browser verified report digest'
+      : 'Browser verified report digest and 5-minute alarm',
+  })
+}
+function reset() {
+  const learned = document.querySelector('[data-key=yield]')
+  if (learned) learned.hidden = replay || $('station').selectedIndex !== 0
+  generation++
+  urls.forEach((url) => URL.revokeObjectURL(url))
+  urls = []
+  passes = []
+  selected = 0
+  $('scrubber').hidden = true
+  plot()
+  $('briefLabel').hidden = replay
+  $('log').textContent = replay
+    ? 'Select a preset to recompute a historical track. No AI or live alarms.'
+    : 'Select a preset to calculate the next 48 hours.'
+  $('reason').textContent =
+    'The outer circle is the horizon. A pass through the center goes directly overhead.'
+  $('target').textContent = 'Sky track'
+  $('source').textContent = replay ? 'ARCHIVE' : '48 HOUR SEARCH'
+  $('metrics').replaceChildren()
+  $('files').replaceChildren()
+  $('time').textContent = 'READY'
+  $('response').textContent = 'No call yet'
+  for (const b of buttons) b.setAttribute('aria-pressed', 'false')
+}
+function mode(value) {
+  if (busy) return
+  replay = value
+  $('live').setAttribute('aria-pressed', String(!value))
+  $('archive').setAttribute('aria-pressed', String(value))
+  reset()
+}
+$('archive').onclick = () => mode(true)
+$('live').onclick = () => mode(false)
+$('station').onchange = () => {
+  skyline()
+  reset()
+}
+function event(e) {
+  const row = document.createElement('div'),
+    tag = document.createElement('b')
+  tag.textContent = e.type
+  row.className = e.type
+  row.append(tag, e.text)
+  $('log').append(row)
+  $('log').scrollTop = $('log').scrollHeight
+  if (e.audit) audit(e.audit)
+  if (e.authenticated) $('response').textContent = '200 · validated'
+  if (e.passes) {
+    if (e.mission) $('target').textContent = e.mission.name + (replay ? ' · Replay' : '')
+    passes = e.passes
+    $('source').textContent = e.engine
+    $('reason').textContent = 'Elements dated ' + fmt(e.asOf) + ' PHT · ' + e.source
+    plot()
+  }
+  if (e.type === 'decision') {
+    selected = e.index
+    const p = passes[selected]
+    $('cursor').max = p.path.length - 1
+    $('cursor').value = (p.top - p.rise) / 10000
+    $('scrubber').hidden = false
+    plot()
+    for (const [title, val] of [
+      ['START · PHT', fmt(p.rise)],
+      ['PEAK', p.peak + '°'],
+      ['DURATION', Math.floor(p.seconds / 60) + 'm ' + (p.seconds % 60) + 's'],
+    ]) {
+      const cell = document.createElement('div'),
+        label = document.createElement('small')
+      label.textContent = title
+      cell.append(label, val)
+      $('metrics').append(cell)
+    }
+    $('reason').textContent += ' · ' + e.text
+  }
+  if (e.type === 'done') {
+    const gen = generation
+    prepareFiles(e, gen).catch(() => {
+      if (gen === generation)
+        event({ type: 'error', text: 'Export check failed. Run again to regenerate files.' })
+    })
+    if (e.model) $('response').textContent = '200 · validated'
+    if (!e.model) $('response').textContent = e.replay ? 'Archive · skipped' : 'Local fallback'
+  }
+  if (e.type === 'error') $('reason').textContent = e.text
+}
+
+
+async function launch(button){
+  reset()
+  const key=button.dataset.key
+  const [lat,lon]=$('station').value.split(',').map(Number)
+  const start=performance.now()
+  const result=await scan(key,{lat,lon},true)
+  result.passes=clearWindows(result.passes,blocked)
+  if(!result.passes.length){$('reason').textContent='No clear interval. Adjust the skyline or try another target.';return}
+  const index=preferred(key,result.passes)
+  button.setAttribute('aria-pressed','true')
+  $('target').textContent=missions[key].name+' · Replay'
+  $('log').replaceChildren()
+  event({type:'orbit',text:'NORAD '+missions[key].id+' · historical elements'})
+  event({...result,type:'orbit',text:result.passes.length+' passes · 48 h at 10 s intervals'})
+  event({type:'decision',text:missions[key].goal+'.',index})
+  $('time').textContent=Math.round(performance.now()-start)+' ms'
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([JSON.stringify({...result,index,key,replay:true},null,2)],{type:'application/json'}))
+  link.download='replay-'+key+'.json';link.textContent='Save replay ↓';$('files').append(link)
+}
+buttons.forEach(b=>b.onclick=()=>launch(b))
+$('station').onchange=()=>{skyline();launch(buttons.find(b=>b.getAttribute('aria-pressed')==='true')||buttons[0])}
+mode(true)
+await launch(buttons[0])
+</script></body></html>

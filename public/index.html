@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Passkeeper · Ground station</title><link rel="stylesheet" href="/style.css"><script type="module" src="/ui.js"></script></head>
+<body><header><div class="wrap bar"><strong><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.5" transform="rotate(-36 20 20)"><ellipse cx="20" cy="20" rx="19" ry="8"/><circle cx="20" cy="20" r="13"/><circle cx="35" cy="15" r="3" fill="currentColor"/></g></svg>Passkeeper</strong><span id="status">Checking gateway</span></div></header>
+<main class="wrap">
+<nav id="pages" aria-label="Workspace"><button id="field" aria-pressed="true">Taguig station</button><button id="plan" aria-pressed="false">Pass planner</button></nav>
+<section id="observatory">
+<div class="bar intro"><div><small>TAGUIG, PHILIPPINES &nbsp; / &nbsp; 137 MHZ</small><h1>Rooftop downlink</h1></div><span id="telemetry">Checking receiver telemetry…</span></div>
+<div class="observing">
+<article class="scan">
+<button id="enlarge" aria-label="Inspect full satellite image"><img id="scan" src="/station/day.webp" alt="Decoded Meteor satellite scan"><span>Full scan ↗</span></button>
+<div class="caption"><div><b id="product"></b><p id="provenance"></p></div><div id="gallery"></div></div>
+</article>
+<section class="panel schedule">
+<div class="bar"><h2>Reception schedule</h2><small>PHT</small></div>
+<div id="jobs" aria-live="polite">Loading ORBIT forecasts…</div>
+<p id="sync"></p>
+<div class="bar"><button id="yieldPlan">Find a high-yield pass →</button><a id="agenda" href="/schedule.ics" download hidden>Calendar ↓</a></div>
+<p>The Pi records automatically. These are predictions, not confirmation that the radio started.</p>
+</section></div>
+<section class="history panel"><div class="bar"><h2 id="learn">Capture history</h2><small>LAST 40 ATTEMPTS</small></div>
+<div id="series" aria-label="Recorded frames by capture"></div><p id="sample"></p>
+<details><summary id="score">How the estimate works</summary><p id="outcomes"></p><p>For each pass, we average the 12 closest peak elevations from the same spacecraft. Unpublished attempts stay in the sample. The backtest predicts each capture using earlier records only, after 24 initial attempts. No records are inferred during shutdowns. Frame count measures decoder output, not image quality.</p></details>
+</section>
+<div class="bar intro"><h2>From the mast to the decoder</h2><small>TEAM MAGALONA &nbsp; / &nbsp; ORBIT</small></div>
+<section id="hardware">
+<figure><img loading="lazy" src="/station/mast.webp" alt="Installed rooftop antenna mast"><figcaption>01 &nbsp; Rooftop mast · ~6.5 m</figcaption></figure>
+<figure><img loading="lazy" src="/station/dipole.webp" alt="Horizontal V-dipole with a support brace"><figcaption>02 &nbsp; V-dipole · 2 × 53.4 cm</figcaption></figure>
+<figure><img loading="lazy" src="/station/box-open.webp" alt="Receiver electronics in the open station enclosure"><figcaption>03 &nbsp; RTL-SDR Blog V3 · Pi 5</figcaption></figure>
+</section>
+<section class="panel rf"><img src="/station/signal-waterfall.webp" loading="lazy" alt="Radio frequency waterfall from the November 15 recording"><div><small>15 NOV 2026 &nbsp; / &nbsp; 20:15 PHT</small><h2>Listen to Meteor M2-3</h2><p>Eight seconds of recorded I/Q at 137.9 MHz, played at one-fifth speed. Start at low volume. The strip below comes from the same reception.</p><audio controls preload="none" src="/station/signal-example.mp3"></audio><img src="/station/signal-decoded-preview.webp" loading="lazy" alt="Decoded image strip from the November reception"></div></section>
+<dialog id="viewer"><button id="closeView">Close ×</button><img id="fullScan" alt="Full decoded scan"></dialog>
+</section>
+<section id="planner" hidden>
+<div class="bar intro"><div><small><span id="location">TAGUIG · 14.52° N &nbsp; 121.05° E</span></small><h1>Pass planner</h1></div>
+<div class="mode"><button id="live" aria-pressed="true">Live</button><button id="archive" aria-pressed="false">Archive replay</button></div></div>
+<section class="presets" aria-label="Demo presets">
+<button data-key="yield"><i>★</i><b>Best frame yield</b><span>Taguig · Learned history</span></button>
+<button data-key="meteor"><i>01</i><b>Longest window</b><span>Meteor · Reception</span></button>
+<button data-key="soon"><i>02</i><b>First good pass</b><span>Meteor · Early start</span></button>
+<button data-key="iss"><i>03</i><b>Highest approach</b><span>ISS · Antenna tracking</span></button></section>
+<section class="roof"><div><b>My skyline</b><span>Mark directions blocked below 40°</span></div>
+<div id="sectors" role="group" aria-label="Obstructed directions"></div>
+<label id="briefLabel">Operator note <input id="brief" maxlength="160" placeholder="Prefer mornings before class" autocomplete="off"><span>Sent to OpenRouter · PHT</span></label></section>
+<div class="grid"><section class="panel map">
+<div class="bar"><h2 id="target">Sky track</h2><small id="source"></small></div>
+<canvas width="880" height="700" aria-label="Polar plot of satellite paths above the station horizon"></canvas>
+<div id="scrubber" hidden><label for="cursor">Track at <output id="clock"></output></label><output id="angles"></output>
+<input id="cursor" type="range" min="0" step="1" aria-label="Seconds along the selected track"></div>
+<div id="metrics"></div><p id="reason"></p>
+<div class="bar"><label>Station <select id="station"><option value="14.52,121.05">Taguig, PH</option><option value="10.32,123.89">Cebu, PH</option><option value="37.77,-122.42">San Francisco, US</option><option value="51.51,-0.13">London, UK</option><option value="-33.87,151.21">Sydney, AU</option></select></label><small>UTC+8 · PHT</small></div>
+</section>
+<div class="right"><section class="panel"><div class="bar"><h2>Execution log</h2><small id="time">READY</small></div>
+<div id="log" role="log">Select a preset to calculate the next 48 hours.</div><div id="files"></div></section>
+<section class="panel inspector"><div class="bar"><h2>Security inspector</h2><small id="flags">SCANNING</small></div>
+<dl><dt>Service environment</dt><dd id="checked">Checking</dd><dt>OpenRouter connector</dt><dd id="grant">Checking</dd><dt>Gateway response</dt><dd id="response">No call yet</dd></dl>
+<p>Checks variable names and common secret prefixes in this process. Values stay on the server.</p></section></div></div>
+</section><footer class="bar"><span>Passkeeper &nbsp; / &nbsp; Ground station</span><span>10° horizon &nbsp; · &nbsp; 10 s resolution</span></footer>
+</main><script type="module" src="/station.js"></script></body></html>
